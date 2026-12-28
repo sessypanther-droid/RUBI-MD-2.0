@@ -1,5 +1,5 @@
-
 import makeWASocket, {
+    Browsers,
     DisconnectReason,
     useMultiFileAuthState
 } from '@whiskeysockets/baileys';
@@ -8,6 +8,8 @@ import P from 'pino';
 
 const BOT_NAME = 'RUBI MD 2.0';
 const PREFIX = '.';
+// WhatsApp number to link: digits only, with country code.
+const PHONE_NUMBER = (process.env.PHONE_NUMBER || '').replace(/\D/g, '');
 
 async function startBot() {
     const { state, saveCreds } =
@@ -16,13 +18,33 @@ async function startBot() {
     const sock = makeWASocket({
         auth: state,
         logger: P({ level: 'silent' }),
-        browser: [BOT_NAME, 'Chrome', '2.0.0']
+        // Pairing codes are rejected for custom browser names.
+        browser: Browsers.ubuntu('Chrome')
     });
 
     sock.ev.on('creds.update', saveCreds);
 
+    let pairingRequested = false;
+
     sock.ev.on('connection.update', async (update) => {
-        const { connection, lastDisconnect } = update;
+        const { connection, lastDisconnect, qr } = update;
+
+        // A qr update means this session is not linked yet.
+        if (qr && !sock.authState.creds.registered) {
+            if (!PHONE_NUMBER) {
+                console.log('Not linked. Set PHONE_NUMBER (with country code) to get a pairing code.');
+            } else if (!pairingRequested) {
+                pairingRequested = true;
+                try {
+                    const code = await sock.requestPairingCode(PHONE_NUMBER);
+                    console.log(`Pairing code: ${code}`);
+                    console.log('WhatsApp > Linked devices > Link a device > Link with phone number instead');
+                } catch (error) {
+                    pairingRequested = false;
+                    console.error('Pairing code error:', error.message);
+                }
+            }
+        }
 
         if (connection === 'open') {
             console.log(`🔥 ${BOT_NAME} CONNECTED!`);
@@ -129,3 +151,4 @@ async function startBot() {
 }
 
 startBot().catch(console.error);
+
