@@ -104,10 +104,12 @@ export async function handleRubiCommand(sock, m) {
       metadata = result.metadata;
       senderAdmin = result.isAdmin;
 
-      const botId = sock.user.id;
+      const botId = sock.user?.id;
       const bot = metadata.participants.find(
-        p => p.id === botId ||
+        p => botId && (
+          p.id === botId ||
           p.id === botId.split(":")[0] + "@s.whatsapp.net"
+        )
       );
 
       botAdmin = ["admin", "superadmin"].includes(bot?.admin);
@@ -136,7 +138,7 @@ export async function handleRubiCommand(sock, m) {
 ┃ .generate <prompt>
 ┃ .getpp <number>
 ┃
-┃ GROUP MANAGEMENT
+┃ GROUP COMMANDS
 ┃ .kick @user
 ┃ .add <number>
 ┃ .promote @user

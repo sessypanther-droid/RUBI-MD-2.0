@@ -7,6 +7,7 @@ import makeWASocket, {
 import P from 'pino';
 import http from 'node:http';
 import { mkdir, readdir, rm } from 'node:fs/promises';
+import { handleRubiCommand } from './commands.js';
 
 const BOT_NAME = 'RUBI MD 2.0';
 const PREFIX = '.';
@@ -132,6 +133,24 @@ async function connect(number, bot) {
 ┃ .joke
 ┃ .fact
 
+📌 GROUP COMMANDS
+┃ .kick @user
+┃ .add <number>
+┃ .promote @user
+┃ .demote @user
+┃ .tagall [message]
+┃ .hidetag [message]
+┃ .tagadmin
+┃ .warn @user
+┃ .unwarn @user
+┃ .mute
+┃ .unmute
+┃ .lock
+┃ .unlock
+┃ .groupinfo
+┃ .admins
+┃ .members
+
 ━━━━━━━━━━━━━━━━━━
        POWERED BY RUBI
 `
@@ -160,6 +179,10 @@ async function connect(number, bot) {
                         await sock.sendMessage(jid, {
                             text: '🔥 Use .menu to see all commands.'
                         }, { quoted: msg });
+                        break;
+
+                    default:
+                        await handleRubiCommand(sock, msg);
                         break;
                 }
             } catch (error) {
